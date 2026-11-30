@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_loocv_signature_selection",
+  "source_file": "Survival Prognostic Signature Macro.sas",
+  "source_blob_sha": "1eebf85618d68cb4fc0a3e2ce84d1627c166ab9f",
+  "source_commit": "3a0be960ef425801505dc83e3e2486a499fd35c0",
+  "notes": "Leave-one-out signature selection macro run from the top through the per-replicate PHREG fits with baseline predictions (%Analysis2); the configuration %let lines are filled in and 4 sample patients stand in for the study tables."
+}

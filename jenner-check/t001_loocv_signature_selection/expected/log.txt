@@ -1,0 +1,866 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          /* sample data standing in for the study's survival and factor tables */
+3          libname analysis ".";
+NOTE: Library ANALYSIS assigned path=..
+4          data analysis.surv;
+5           input patid time cens @@;
+6           datalines;
+8          ;
+9          run;
+NOTE: DATA ANALYSIS.SURV
+
+NOTE: Processing inline DATALINES (1 lines)
+
+NOTE: The data set ANALYSIS.SURV has 4 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+10         data analysis.factors;
+11          input patid a1 a2 a3 a4 @@;
+12          datalines;
+14         ;
+15         run;
+NOTE: DATA ANALYSIS.FACTORS
+
+NOTE: Processing inline DATALINES (1 lines)
+
+NOTE: The data set ANALYSIS.FACTORS has 4 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+16
+17         %let analysis=.;
+18         %let cv=.;
+19         %let dir=.;
+20         %let cns=0;
+21         %let pat=patid;
+22         %let censvr=cens;
+23         %let timevr=time;
+24         %let k=2;
+25         %let perc1=50;
+26         %let perc2=50;
+27         %let studynm=demo;
+28         %let survds=surv;
+29         %let factords=factors;
+30         %let ospfs=os;
+31         %let timepoint=t1;
+32
+33         libname analysis "&analysis.";
+NOTE: Library ANALYSIS assigned path=..
+34         libname cv "&cv.";
+NOTE: Library CV assigned path=..
+35
+36
+37         proc sort data= analysis.&factords. out=&factords.;
+38         by &pat. ;
+39         run;
+NOTE: PROC SORT data=ANALYSIS.FACTORS
+
+NOTE: There were 4 observations read from the data set ANALYSIS.FACTORS.
+NOTE: The data set WORK.FACTORS has 4 observations and 5 variables.
+NOTE: PROC SORT statement used.
+40
+41         proc sort data=analysis.&survds. out=newdat ;
+42         by &pat. ;
+43         run;
+NOTE: PROC SORT data=ANALYSIS.SURV
+
+NOTE: There were 4 observations read from the data set ANALYSIS.SURV.
+NOTE: The data set WORK.NEWDAT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+44
+45
+46         data temp;
+47         merge newdat &factords. (in=ina);
+48         by &pat.;
+49         if ina;
+50         run;
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 4 observations read from the data set WORK.NEWDAT.
+NOTE: There were 4 observations read from the data set WORK.FACTORS.
+NOTE: The data set WORK.TEMP has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+51         data temp2;
+52         set temp;
+53         myid = _N_;
+54         run;
+NOTE: DATA WORK.TEMP2
+
+
+NOTE: There were 4 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP2 has 4 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+55         data _null_;
+56         	set temp2;
+57         	call symput ('sampn',_N_);
+58         run;
+NOTE: DATA _null_
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+
+NOTE: There were 4 observations read from the data set WORK.TEMP2.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+59         %put &sampn;
+60
+61
+62         /* generate the cross-validation sample */
+63         proc surveyselect data=temp2 out=xv seed=789556
+64         samprate=1 outall rep=&sampn;
+65         run;
+4
+NOTE: PROC SURVEYSELECT data=WORK.TEMP2
+
+66
+67
+68         data xv2; set xv;
+69         if replicate=myid then selected=0;
+70         run;
+NOTE: DATA WORK.XV2
+
+
+NOTE: There were 16 observations read from the data set WORK.XV.
+NOTE: The data set WORK.XV2 has 16 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+71
+72
+73         data xv_select;
+74         set xv2;
+75         where selected=1;
+76         if selected=1 then newprogmos=&timevr.;newcens=&censvr.;
+77         drop &timevr. &censvr.;
+78         run;
+NOTE: DATA WORK.XV_SELECT
+
+
+NOTE: There were 12 observations read from the data set WORK.XV2.
+      WHERE selected=1;
+NOTE: The data set WORK.XV_SELECT has 12 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+79
+80         proc sort data= xv_select out=cv.xv_select;
+81         by &pat. ;
+82         run;
+NOTE: PROC SORT data=WORK.XV_SELECT
+
+NOTE: There were 12 observations read from the data set WORK.XV_SELECT.
+NOTE: The data set CV.XV_SELECT has 12 observations and 10 variables.
+NOTE: PROC SORT statement used.
+83
+84
+85         /** creates variable list for cox proportional hazard models**/
+86         proc contents data=&factords. (drop= &pat.)
+87          out=vars (keep= varnum name)
+88          noprint;
+89         run;
+NOTE: PROC CONTENTS data=WORK.FACTORS
+
+NOTE: The data set WORK.VARS has 4 observations and 2 variables.
+90         proc sql noprint ;
+91         select name into :vlist separated by ' '
+92         from vars
+93         order by varnum;
+94         quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+95
+96         %put &vlist.;
+97
+98         data _null_;
+99         call symput('fctrs',strip("&&vlist"));
+100        run;
+a1 a2 a3 a4
+NOTE: DATA _null_
+
+
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+101        %put &fctrs;
+102
+103        data ptlist;
+104        set cv.xv_select(keep=&pat.);
+105        by &pat.;
+106        if last.&pat.;
+107        run;
+a1 a2 a3 a4
+NOTE: DATA WORK.PTLIST
+
+
+NOTE: There were 12 observations read from the data set CV.XV_SELECT.
+NOTE: The data set WORK.PTLIST has 4 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+108
+109        data &factords._anal;
+110        	merge &factords. ptlist(in=inp);
+111        	if inp;
+112        run;
+NOTE: DATA WORK.FACTORS_ANAL
+
+NOTE: MERGE statement used without BY variables. Performing positional merge (row 1 with row 1, etc.).
+
+NOTE: There were 4 observations read from the data set WORK.FACTORS.
+NOTE: There were 4 observations read from the data set WORK.PTLIST.
+NOTE: The data set WORK.FACTORS_ANAL has 4 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+113
+114        data xv_noselect;
+115        set xv2;
+116        where selected=0;
+117        if selected=0 then newprogmos=&timevr.;newcens=&censvr.;
+118        drop &timevr. &censvr.;
+119        run;
+NOTE: DATA WORK.XV_NOSELECT
+
+
+NOTE: There were 4 observations read from the data set WORK.XV2.
+      WHERE selected=0;
+NOTE: The data set WORK.XV_NOSELECT has 4 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+120
+121        proc sort data= xv_noselect out=cv.xv_noselect;
+122        by &pat.;
+123        run;
+NOTE: PROC SORT data=WORK.XV_NOSELECT
+
+NOTE: There were 4 observations read from the data set WORK.XV_NOSELECT.
+NOTE: The data set CV.XV_NOSELECT has 4 observations and 10 variables.
+NOTE: PROC SORT statement used.
+124
+125        proc sort data=cv.xv_select out=xv_select_&timepoint.;
+126        by replicate;
+127        run;
+NOTE: PROC SORT data=CV.XV_SELECT
+
+NOTE: There were 12 observations read from the data set CV.XV_SELECT.
+NOTE: The data set WORK.XV_SELECT_T1 has 12 observations and 10 variables.
+NOTE: PROC SORT statement used.
+128        proc sort data=cv.xv_noselect out=xv_noselect_&timepoint.;
+129        by replicate;
+130        run;
+NOTE: PROC SORT data=CV.XV_NOSELECT
+
+NOTE: There were 4 observations read from the data set CV.XV_NOSELECT.
+NOTE: The data set WORK.XV_NOSELECT_T1 has 4 observations and 10 variables.
+NOTE: PROC SORT statement used.
+131
+132        /* create datasets for each replicate*/
+133        %macro createDatasets(replicate);
+134           %do i=1 %to &replicate;
+135
+136        	data xv_select_&timepoint._&i; set xv_select_&timepoint.;
+137        	if replicate=&i;
+138        	run;
+139
+140        	data xv_noselect_&timepoint._&i; set xv_noselect_&timepoint.;
+141        	if replicate=&i;
+142        	run;
+143        %end;
+144        %mend createDatasets;
+145
+146        %createDatasets(&sampn);
+NOTE: DATA WORK.XV_SELECT_T1_1
+
+
+NOTE: There were 12 observations read from the data set WORK.XV_SELECT_T1.
+NOTE: The data set WORK.XV_SELECT_T1_1 has 3 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.XV_NOSELECT_T1_1
+
+
+NOTE: There were 4 observations read from the data set WORK.XV_NOSELECT_T1.
+NOTE: The data set WORK.XV_NOSELECT_T1_1 has 1 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.XV_SELECT_T1_2
+
+
+NOTE: There were 12 observations read from the data set WORK.XV_SELECT_T1.
+NOTE: The data set WORK.XV_SELECT_T1_2 has 3 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.XV_NOSELECT_T1_2
+
+
+NOTE: There were 4 observations read from the data set WORK.XV_NOSELECT_T1.
+NOTE: The data set WORK.XV_NOSELECT_T1_2 has 1 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.XV_SELECT_T1_3
+
+
+NOTE: There were 12 observations read from the data set WORK.XV_SELECT_T1.
+NOTE: The data set WORK.XV_SELECT_T1_3 has 3 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.XV_NOSELECT_T1_3
+
+
+NOTE: There were 4 observations read from the data set WORK.XV_NOSELECT_T1.
+NOTE: The data set WORK.XV_NOSELECT_T1_3 has 1 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.XV_SELECT_T1_4
+
+
+NOTE: There were 12 observations read from the data set WORK.XV_SELECT_T1.
+NOTE: The data set WORK.XV_SELECT_T1_4 has 3 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.XV_NOSELECT_T1_4
+
+
+NOTE: There were 4 observations read from the data set WORK.XV_NOSELECT_T1.
+NOTE: The data set WORK.XV_NOSELECT_T1_4 has 1 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+147
+148        options mprint mlogic;
+149        /* analyze and output results of the datasets to sas datasets*/
+150        %MACRO Analysis(replicate);
+151        	%do i=1 %to &replicate;
+152        		ods output BestSubsets= cv.score_&k.anal_&timepoint._&i  ;
+153        			proc phreg data=xv_select_&timepoint._&i;
+154        				model newprogmos*newcens(&&cns)=  &fctrs. / selection=score start=&k. stop=&k. best=1;
+155        			run;
+156        		ods output close;
+157        	%end;
+158        %MEND Analysis;
+159
+160        %Analysis(&sampn);
+MLOGIC(ANALYSIS):  Beginning execution.
+MLOGIC(ANALYSIS):  Parameter REPLICATE has value 4
+MLOGIC(ANALYSIS):  %DO loop beginning; index variable I; start value is 1; stop value is 4; by value is 1.
+MLOGIC(ANALYSIS):  %DO loop index variable I is now 2; loop will iterate again.
+MLOGIC(ANALYSIS):  %DO loop index variable I is now 3; loop will iterate again.
+MLOGIC(ANALYSIS):  %DO loop index variable I is now 4; loop will iterate again.
+MLOGIC(ANALYSIS):  %DO loop index variable I is now 5; loop will not iterate again.
+MPRINT(ANALYSIS):   ods output BestSubsets= cv.score_2anal_t1_1 ;
+MPRINT(ANALYSIS):   proc phreg data=xv_select_t1_1;
+MPRINT(ANALYSIS):   model newprogmos*newcens(0)= a1 a2 a3 a4 / selection=score start=2 stop=2 best=1;
+MPRINT(ANALYSIS):   run;
+MPRINT(ANALYSIS):   ods output close;
+MPRINT(ANALYSIS):   ods output BestSubsets= cv.score_2anal_t1_2 ;
+MPRINT(ANALYSIS):   proc phreg data=xv_select_t1_2;
+MPRINT(ANALYSIS):   model newprogmos*newcens(0)= a1 a2 a3 a4 / selection=score start=2 stop=2 best=1;
+MPRINT(ANALYSIS):   run;
+MPRINT(ANALYSIS):   ods output close;
+MPRINT(ANALYSIS):   ods output BestSubsets= cv.score_2anal_t1_3 ;
+MPRINT(ANALYSIS):   proc phreg data=xv_select_t1_3;
+MPRINT(ANALYSIS):   model newprogmos*newcens(0)= a1 a2 a3 a4 / selection=score start=2 stop=2 best=1;
+MPRINT(ANALYSIS):   run;
+MPRINT(ANALYSIS):   ods output close;
+MPRINT(ANALYSIS):   ods output BestSubsets= cv.score_2anal_t1_4 ;
+MPRINT(ANALYSIS):   proc phreg data=xv_select_t1_4;
+MPRINT(ANALYSIS):   model newprogmos*newcens(0)= a1 a2 a3 a4 / selection=score start=2 stop=2 best=1;
+MPRINT(ANALYSIS):   run;
+MPRINT(ANALYSIS):   ods output close;
+MLOGIC(ANALYSIS):  Ending execution.
+NOTE: ODS OUTPUT: BESTSUBSETS -> CV.SCORE_2ANAL_T1_1
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_1
+
+NOTE: ODS OUTPUT: written to CV.SCORE_2ANAL_T1_1.
+NOTE: ODS OUTPUT: All output destinations closed.
+NOTE: ODS OUTPUT: BESTSUBSETS -> CV.SCORE_2ANAL_T1_2
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_2
+
+NOTE: ODS OUTPUT: written to CV.SCORE_2ANAL_T1_2.
+NOTE: ODS OUTPUT: All output destinations closed.
+NOTE: ODS OUTPUT: BESTSUBSETS -> CV.SCORE_2ANAL_T1_3
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_3
+
+NOTE: ODS OUTPUT: written to CV.SCORE_2ANAL_T1_3.
+NOTE: ODS OUTPUT: All output destinations closed.
+NOTE: ODS OUTPUT: BESTSUBSETS -> CV.SCORE_2ANAL_T1_4
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_4
+
+NOTE: ODS OUTPUT: written to CV.SCORE_2ANAL_T1_4.
+NOTE: ODS OUTPUT: All output destinations closed.
+161
+162        data cv.score_&k.anal_&timepoint.;
+163        length VariablesInModel $ 300;
+164        set cv.score_&k.anal_&timepoint._1;
+165
+166        run;
+NOTE: DATA CV.SCORE_2ANAL_T1
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_1.
+NOTE: The data set CV.SCORE_2ANAL_T1 has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+167
+168
+169        %macro lengthofVIM(replicate);
+170         %do i=2 %to &replicate;
+171         data cv.score_&k.anal_&timepoint._&i;
+172         	length VariablesInModel $ 300;
+173         	set cv.score_&k.anal_&timepoint._&i;
+174         run;
+175         %end;
+176        %mend lengthofVIM;
+177
+178        %lengthofVIM(&sampn);
+MLOGIC(LENGTHOFVIM):  Beginning execution.
+MLOGIC(LENGTHOFVIM):  Parameter REPLICATE has value 4
+MLOGIC(LENGTHOFVIM):  %DO loop beginning; index variable I; start value is 2; stop value is 4; by value is 1.
+MLOGIC(LENGTHOFVIM):  %DO loop index variable I is now 3; loop will iterate again.
+MLOGIC(LENGTHOFVIM):  %DO loop index variable I is now 4; loop will iterate again.
+MLOGIC(LENGTHOFVIM):  %DO loop index variable I is now 5; loop will not iterate again.
+MPRINT(LENGTHOFVIM):   data cv.score_2anal_t1_2;
+MPRINT(LENGTHOFVIM):   length VariablesInModel $ 300;
+MPRINT(LENGTHOFVIM):   set cv.score_2anal_t1_2;
+MPRINT(LENGTHOFVIM):   run;
+MPRINT(LENGTHOFVIM):   data cv.score_2anal_t1_3;
+MPRINT(LENGTHOFVIM):   length VariablesInModel $ 300;
+MPRINT(LENGTHOFVIM):   set cv.score_2anal_t1_3;
+MPRINT(LENGTHOFVIM):   run;
+MPRINT(LENGTHOFVIM):   data cv.score_2anal_t1_4;
+MPRINT(LENGTHOFVIM):   length VariablesInModel $ 300;
+MPRINT(LENGTHOFVIM):   set cv.score_2anal_t1_4;
+MPRINT(LENGTHOFVIM):   run;
+MLOGIC(LENGTHOFVIM):  Ending execution.
+NOTE: DATA CV.SCORE_2ANAL_T1_2
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_2.
+NOTE: The data set CV.SCORE_2ANAL_T1_2 has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA CV.SCORE_2ANAL_T1_3
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_3.
+NOTE: The data set CV.SCORE_2ANAL_T1_3 has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA CV.SCORE_2ANAL_T1_4
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_4.
+NOTE: The data set CV.SCORE_2ANAL_T1_4 has 1 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+179
+180        %MACRO Append(replicate);
+181        	%do i=2 %to &replicate;
+182        	proc append base=cv.score_&k.anal_&timepoint. data = cv.score_&k.anal_&timepoint._&i;
+183        	run;
+184        	%end;
+185        %MEND Append;
+186
+187        %Append(&sampn);
+MLOGIC(APPEND):  Beginning execution.
+MLOGIC(APPEND):  Parameter REPLICATE has value 4
+MLOGIC(APPEND):  %DO loop beginning; index variable I; start value is 2; stop value is 4; by value is 1.
+MLOGIC(APPEND):  %DO loop index variable I is now 3; loop will iterate again.
+MLOGIC(APPEND):  %DO loop index variable I is now 4; loop will iterate again.
+MLOGIC(APPEND):  %DO loop index variable I is now 5; loop will not iterate again.
+MPRINT(APPEND):   proc append base=cv.score_2anal_t1 data = cv.score_2anal_t1_2;
+MPRINT(APPEND):   run;
+MPRINT(APPEND):   proc append base=cv.score_2anal_t1 data = cv.score_2anal_t1_3;
+MPRINT(APPEND):   run;
+MPRINT(APPEND):   proc append base=cv.score_2anal_t1 data = cv.score_2anal_t1_4;
+MPRINT(APPEND):   run;
+MLOGIC(APPEND):  Ending execution.
+NOTE: PROC APPEND base=CV.SCORE_2ANAL_T1 data=CV.SCORE_2ANAL_T1_2
+
+NOTE: Appending CV.SCORE_2ANAL_T1_2 to CV.SCORE_2ANAL_T1.
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_2.
+NOTE: 1 observations added.
+NOTE: The data set CV.SCORE_2ANAL_T1 has 2 observations and 3 variables.
+NOTE: PROC APPEND base=CV.SCORE_2ANAL_T1 data=CV.SCORE_2ANAL_T1_3
+
+NOTE: Appending CV.SCORE_2ANAL_T1_3 to CV.SCORE_2ANAL_T1.
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_3.
+NOTE: 1 observations added.
+NOTE: The data set CV.SCORE_2ANAL_T1 has 3 observations and 3 variables.
+NOTE: PROC APPEND base=CV.SCORE_2ANAL_T1 data=CV.SCORE_2ANAL_T1_4
+
+NOTE: Appending CV.SCORE_2ANAL_T1_4 to CV.SCORE_2ANAL_T1.
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_4.
+NOTE: 1 observations added.
+NOTE: The data set CV.SCORE_2ANAL_T1 has 4 observations and 3 variables.
+188
+189
+190
+191        /* Obtaining the frequency of each variable's inclusion with &k variables */
+192        data cv.score_&k.anal_&timepoint.final score_&k.anal_&timepoint._freqs;
+193        set cv.score_&k.anal_&timepoint.;
+194        array var{&k.} $ var1-var&k.;
+195        do count = 1 to &k.;
+196        var[count]=scan(VariablesInModel, count, ' ');
+197        if count=&k. then output cv.score_&k.anal_&timepoint.final;
+198        output score_&k.anal_&timepoint._freqs;
+199        end;
+200        run;
+NOTE: DATA CV.SCORE_2ANAL_T1FINAL WORK.SCORE_2ANAL_T1_FREQS
+
+WARNING: The array VAR has the same name as a function. Parenthesized references to VAR are array references, not function references, for the rest of the DATA step.
+NOTE: Multi-output DATA step splits stream into: cv.score_2anal_t1final score_2anal_t1_freqs
+
+NOTE: There were 4 observations read from the data set CV.SCORE_2ANAL_T1.
+NOTE: The data set CV.SCORE_2ANAL_T1FINAL has 4 observations and 6 variables.
+NOTE: The data set WORK.SCORE_2ANAL_T1_FREQS has 8 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+201
+202        data cv.score_&k.anal_&timepoint.forfreqs;
+203        	set score_&k.anal_&timepoint._freqs;
+204        	a=1;
+205        	array varn{&k.} $ var1-var&k.;
+206        	do until (a = &k.+1 ) ;
+207        	if count=a then var=varn[a] ;
+208        	a=a+1;
+209        	end;
+210        	keep var;
+211        	rename var=Analyte;
+212        run;
+NOTE: DATA CV.SCORE_2ANAL_T1FORFREQS
+
+
+NOTE: There were 8 observations read from the data set WORK.SCORE_2ANAL_T1_FREQS.
+NOTE: The data set CV.SCORE_2ANAL_T1FORFREQS has 8 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+213
+214
+215        proc freq data=cv.score_&k.anal_&timepoint.forfreqs;
+216        	tables Analyte/ nopercent nocum nopercent out=cv.freq;
+217        	run;
+NOTE: PROC FREQ
+NOTE: Output dataset CV.FREQ has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+218
+219
+220        data cv.freq;
+221        	set cv.freq;
+222        	by Analyte;
+223        	percent = put(((count / &sampn) *100),6.2);
+224        run;
+NOTE: DATA CV.FREQ
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: There were 4 observations read from the data set CV.FREQ.
+NOTE: The data set CV.FREQ has 4 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+225
+226        proc sort data=cv.freq out=cv.freqsummary;
+227        	by analyte;
+228        run;
+NOTE: PROC SORT data=CV.FREQ
+
+NOTE: There were 4 observations read from the data set CV.FREQ.
+NOTE: The data set CV.FREQSUMMARY has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+229
+230
+231        data selection;
+232        set cv.freqsummary;
+233        retain sum 0;
+234        if percent > &perc1. then ind=1;
+235        else if percent <= &perc1. then ind=0;
+236        sum=sum+ind;
+237        run;
+NOTE: DATA WORK.SELECTION
+
+
+NOTE: There were 4 observations read from the data set CV.FREQSUMMARY.
+NOTE: The data set WORK.SELECTION has 4 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+238
+239        ods rtf file="&dir\&studynm. &timepoint. &ospfs. analytesover&perc1. &sysdate9..rtf";
+240        proc print data=selection;
+241        run;
+NOTE: PROC PRINT data=WORK.SELECTION
+
+NOTE: PROC PRINT completed: 4 observations printed, 5 variables
+242
+243        ods rtf close;
+NOTE: ODS RTF: wrote report to /tmp/work/r_2c93549d58b8442aa8061aa77ee102db/.\demo t1 os analytesover50 01JAN2020.rtf.
+244
+245        data _null_;
+246        set selection;
+247        call symput('total',strip(sum));
+248        run;
+NOTE: DATA _null_
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+      247:27
+
+NOTE: There were 4 observations read from the data set WORK.SELECTION.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+249        %put &total;
+250
+251        /* selcting model with &total # of  analytes;*/
+252        %MACRO Analysis1(replicate);
+253            %if &total. ne &k. %then %do;
+254        	%do i=1 %to &replicate;
+255        		ods output BestSubsets= cv.score_&total.anal_&timepoint._&i ;
+256        			proc phreg data=xv_select_&timepoint._&i;
+257        				model newprogmos*newcens(&&cns)= &&vlist. / selection=score start=&total stop=&total best=1;
+258        			run;
+259        		ods output close;
+260        	%end;
+261
+262        data cv.score_&total.anal_&timepoint.;
+263        length VariablesInModel $ 300;
+264        set cv.score_&total.anal_&timepoint._1;
+265
+266        run;
+267
+268
+269         %do i=2 %to &replicate;
+270         data cv.score_&total.anal_&timepoint._&i;
+271         	length VariablesInModel $ 300;
+272         	set cv.score_&total.anal_&timepoint._&i;
+273         run;
+274         %end;
+275
+276
+277        	%do i=2 %to &replicate;
+278        	proc append base=cv.score_&total.anal_&timepoint. data = cv.score_&total.anal_&timepoint._&i;
+279        	run;
+280        	%end;
+281
+282
+283
+284
+285        /* Obtaining the frequency of each variable's inclusion with &total variables */
+286        data cv.score_&total.anal_&timepoint.final score_&total.anal_&timepoint._freqs;
+287        length var1-var&total. $15;
+288        set cv.score_&total.anal_&timepoint.;
+289        array var{&total.} $ var1-var&total.;
+290        do count = 1 to &total.;
+291        var[count]=scan(VariablesInModel, count, ' ');
+292        if count=&total. then output cv.score_&total.anal_&timepoint.final;
+293        output score_&total.anal_&timepoint._freqs;
+294        end;
+295        run;
+296
+297        data cv.score_&total.anal_&timepoint.forfreqs;
+298        	set score_&total.anal_&timepoint._freqs;
+299        	a=1;
+300        	array varn{&total.} $ var1-var&total.;
+301        	do until (a = &total.+1 ) ;
+302        	if count=a then var=varn[a] ;
+303        	a=a+1;
+304        	end;
+305        	keep var;
+306        	rename var=Analyte;
+307        run;
+308
+309        proc freq data=cv.score_&total.anal_&timepoint.forfreqs;
+310        	tables Analyte/ nopercent nocum nopercent out=cv.highfreq;
+311        	run;
+312
+313        data cv.highfreq;
+314        	set cv.highfreq;
+315        	by Analyte;
+316        	percent = put(((count / &sampn) *100),5.1);
+317        run;
+318
+319        proc sort data=cv.highfreq out=cv.highfreqsummary;
+320        	by analyte;
+321        run;
+322
+323        data selection2;
+324        set cv.highfreqsummary;
+325        retain sum 0;
+326        if percent > &perc2. then ind_2=1;
+327        else if percent <= &perc2. then ind_2=0;
+328        sum=sum+ind_2;
+329        run;
+330
+331        ods rtf file="&dir\final &studynm. &timepoint. &ospfs. analytesover&perc2. &sysdate9..rtf";
+332        proc print data=selection2;
+333        run;
+334
+335        ods rtf close;
+336        %end;
+337
+338        %mend Analysis1;
+339
+340        %Analysis1(&sampn);
+341
+342        %macro keepcolumn(replicate);
+343           %do i=1 %to &replicate;
+344        	data cv.score_&total.anal_&timepoint._&i;
+345        	set cv.score_&total.anal_&timepoint._&i(keep= VariablesinModel);
+346        	run;
+347        	%end;
+348        %Mend keepcolumn;
+349        %keepcolumn(&sampn);
+2
+MLOGIC(ANALYSIS1):  Beginning execution.
+MLOGIC(ANALYSIS1):  Parameter REPLICATE has value 4
+MLOGIC(ANALYSIS1):  %IF condition &total. ne &k. is FALSE
+MLOGIC(ANALYSIS1):  Ending execution.
+MLOGIC(KEEPCOLUMN):  Beginning execution.
+MLOGIC(KEEPCOLUMN):  Parameter REPLICATE has value 4
+MLOGIC(KEEPCOLUMN):  %DO loop beginning; index variable I; start value is 1; stop value is 4; by value is 1.
+MLOGIC(KEEPCOLUMN):  %DO loop index variable I is now 2; loop will iterate again.
+MLOGIC(KEEPCOLUMN):  %DO loop index variable I is now 3; loop will iterate again.
+MLOGIC(KEEPCOLUMN):  %DO loop index variable I is now 4; loop will iterate again.
+MLOGIC(KEEPCOLUMN):  %DO loop index variable I is now 5; loop will not iterate again.
+MPRINT(KEEPCOLUMN):   data cv.score_2anal_t1_1;
+MPRINT(KEEPCOLUMN):   set cv.score_2anal_t1_1(keep= VariablesinModel);
+MPRINT(KEEPCOLUMN):   run;
+MPRINT(KEEPCOLUMN):   data cv.score_2anal_t1_2;
+MPRINT(KEEPCOLUMN):   set cv.score_2anal_t1_2(keep= VariablesinModel);
+MPRINT(KEEPCOLUMN):   run;
+MPRINT(KEEPCOLUMN):   data cv.score_2anal_t1_3;
+MPRINT(KEEPCOLUMN):   set cv.score_2anal_t1_3(keep= VariablesinModel);
+MPRINT(KEEPCOLUMN):   run;
+MPRINT(KEEPCOLUMN):   data cv.score_2anal_t1_4;
+MPRINT(KEEPCOLUMN):   set cv.score_2anal_t1_4(keep= VariablesinModel);
+MPRINT(KEEPCOLUMN):   run;
+MLOGIC(KEEPCOLUMN):  Ending execution.
+NOTE: DATA CV.SCORE_2ANAL_T1_1
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_1.
+NOTE: The data set CV.SCORE_2ANAL_T1_1 has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA CV.SCORE_2ANAL_T1_2
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_2.
+NOTE: The data set CV.SCORE_2ANAL_T1_2 has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA CV.SCORE_2ANAL_T1_3
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_3.
+NOTE: The data set CV.SCORE_2ANAL_T1_3 has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA CV.SCORE_2ANAL_T1_4
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_4.
+NOTE: The data set CV.SCORE_2ANAL_T1_4 has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+350
+351        *multivariate analysis for each replicate using proc phreg;
+352        %Macro Analysis2(replicate);
+353        	%do i=1 %to &replicate;
+354        	data a;
+355        	set cv.score_&total.anal_&timepoint._&i;
+356        	call symput("mpred&total.",VariablesInModel);
+357        	run;
+358
+359        	proc phreg data=xv_select_&timepoint._&i;
+360        	model newprogmos*newcens(&&cns)= &&mpred&total.;
+361        	baseline covariates=&factords._anal out=cv.Preds&i xbeta=myxbeta  /*nomean*/ ;
+362        	run;
+363        	%end;
+364
+365        %MEND Analysis2;
+366
+367        %Analysis2(&sampn);
+MLOGIC(ANALYSIS2):  Beginning execution.
+MLOGIC(ANALYSIS2):  Parameter REPLICATE has value 4
+MLOGIC(ANALYSIS2):  %DO loop beginning; index variable I; start value is 1; stop value is 4; by value is 1.
+NOTE: DATA WORK.A
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_1.
+NOTE: The data set WORK.A has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_1
+
+WARNING: Convergence was not attained in 25 iterations. You may want to increase the maximum number of iterations (MAXITER= option) or change the convergence criteria (ABSFCONV=, FCONV=, GCONV=, XCONV=) in the MODEL statement.
+NOTE: PROC PHREG BASELINE output written to cv.Preds1
+MLOGIC(ANALYSIS2):  %DO loop index variable I is now 2; loop will iterate again.
+NOTE: DATA WORK.A
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_2.
+NOTE: The data set WORK.A has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_2
+
+WARNING: Convergence was not attained in 25 iterations. You may want to increase the maximum number of iterations (MAXITER= option) or change the convergence criteria (ABSFCONV=, FCONV=, GCONV=, XCONV=) in the MODEL statement.
+NOTE: PROC PHREG BASELINE output written to cv.Preds2
+MLOGIC(ANALYSIS2):  %DO loop index variable I is now 3; loop will iterate again.
+NOTE: DATA WORK.A
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_3.
+NOTE: The data set WORK.A has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_3
+
+WARNING: Convergence was not attained in 25 iterations. You may want to increase the maximum number of iterations (MAXITER= option) or change the convergence criteria (ABSFCONV=, FCONV=, GCONV=, XCONV=) in the MODEL statement.
+NOTE: PROC PHREG BASELINE output written to cv.Preds3
+MLOGIC(ANALYSIS2):  %DO loop index variable I is now 4; loop will iterate again.
+NOTE: DATA WORK.A
+
+
+NOTE: There were 1 observations read from the data set CV.SCORE_2ANAL_T1_4.
+NOTE: The data set WORK.A has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC PHREG data=WORK.XV_SELECT_T1_4
+
+WARNING: Convergence was not attained in 25 iterations. You may want to increase the maximum number of iterations (MAXITER= option) or change the convergence criteria (ABSFCONV=, FCONV=, GCONV=, XCONV=) in the MODEL statement.
+NOTE: PROC PHREG BASELINE output written to cv.Preds4
+368
+MLOGIC(ANALYSIS2):  %DO loop index variable I is now 5; loop will not iterate again.
+MLOGIC(ANALYSIS2):  Ending execution.

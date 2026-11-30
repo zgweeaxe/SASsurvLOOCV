@@ -1,0 +1,379 @@
+                                                   The Jenner System               03:33 Monday, November 30, 2026     1
+
+                                               The SURVEYSELECT Procedure
+
+                                        Selection Method  Simple Random Sampling
+
+                                             Input Data Set         TEMP2   
+                                             Random Number Seed     789556  
+                                             Sampling Rate          1       
+                                             Selection Probability  1       
+                                             Sampling Weight        1       
+                                             Number of Replicates   4       
+                                             Total Sample Size      16      
+                                             Output Data Set        XV      
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     2
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_1
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         2         1             33.33
+
+                                                  Convergence Status                              
+
+                     The fit converged on a criterion other than ABSFCONV, FCONV, GCONV and XCONV.
+
+                                     Regression Models Selected by Score Criterion           
+
+                           Number of Variables  Score Chi-Square  Variables Included in Model
+                           -------------------  ----------------  ---------------------------
+                                             2            2.6000  a1 a4                      
+
+                                                Model Selection Summary  
+
+                                               Criterion            Value
+                                               ----------------  --------
+                                               Selection Method     SCORE
+                                               Best Models              1
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     3
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_2
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         2         1             33.33
+
+                                                  Convergence Status                              
+
+                     The fit converged on a criterion other than ABSFCONV, FCONV, GCONV and XCONV.
+
+                                     Regression Models Selected by Score Criterion           
+
+                           Number of Variables  Score Chi-Square  Variables Included in Model
+                           -------------------  ----------------  ---------------------------
+                                             2            2.6000  a1 a3                      
+
+                                                Model Selection Summary  
+
+                                               Criterion            Value
+                                               ----------------  --------
+                                               Selection Method     SCORE
+                                               Best Models              1
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     4
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_3
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         3         0              0.00
+
+                                                  Convergence Status                              
+
+                     The fit converged on a criterion other than ABSFCONV, FCONV, GCONV and XCONV.
+
+                                     Regression Models Selected by Score Criterion           
+
+                           Number of Variables  Score Chi-Square  Variables Included in Model
+                           -------------------  ----------------  ---------------------------
+                                             2            2.6000  a1 a4                      
+
+                                                Model Selection Summary  
+
+                                               Criterion            Value
+                                               ----------------  --------
+                                               Selection Method     SCORE
+                                               Best Models              1
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     5
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_4
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         2         1             33.33
+
+                                                  Convergence Status                              
+
+                     The fit converged on a criterion other than ABSFCONV, FCONV, GCONV and XCONV.
+
+                                     Regression Models Selected by Score Criterion           
+
+                           Number of Variables  Score Chi-Square  Variables Included in Model
+                           -------------------  ----------------  ---------------------------
+                                             2            2.6000  a2 a4                      
+
+                                                Model Selection Summary  
+
+                                               Criterion            Value
+                                               ----------------  --------
+                                               Selection Method     SCORE
+                                               Best Models              1
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     6
+
+                                                   The FREQ Procedure
+
+                                                 Analyte    Frequency
+                                                 ---------------------
+                                                 a1                 3
+                                                 a2                 1
+                                                 a3                 1
+                                                 a4                 3
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     7
+
+                                    Obs    Analyte    COUNT    PERCENT    sum    ind
+
+                                     1       a1         3         75       1      1
+                                     2       a2         1         25       1      0
+                                     3       a3         1         25       1      0
+                                     4       a4         3         75       2      1
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     8
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_1
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         2         1             33.33
+
+                                                   Convergence Status              
+
+                                     Convergence was not attained in 25 iterations.
+
+                                                  Model Fit Statistics             
+
+                                     Criterion  Without Covariates  With Covariates
+                                     ---------  ------------------  ---------------
+                                     -2 LOG L                3.584            0.000
+                                     AIC                     3.584            4.000
+                                     SBC                     3.584            1.386
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      3.5835         2      0.1667
+                                   Score                 2.6000         2      0.2725
+                                   Wald                  0.0000         2      1.0000
+
+                                        Analysis of Maximum Likelihood Estimates                      
+
+                  Parameter        DF   Estimate  Standard Error  Chi-Square  Pr > ChiSq  Hazard Ratio
+                  ---------  --------  ---------  --------------  ----------  ----------  ------------
+                  a1                1   10.20165          242706      0.0000      1.0000      26947.50
+                  a4                1  -23.74752          404812      0.0000      1.0000         0.000
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026     9
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_2
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         2         1             33.33
+
+                                                   Convergence Status              
+
+                                     Convergence was not attained in 25 iterations.
+
+                                                  Model Fit Statistics             
+
+                                     Criterion  Without Covariates  With Covariates
+                                     ---------  ------------------  ---------------
+                                     -2 LOG L                3.584            0.000
+                                     AIC                     3.584            4.000
+                                     SBC                     3.584            1.386
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      3.5835         2      0.1667
+                                   Score                 2.6000         2      0.2725
+                                   Wald                  0.0000         2      1.0000
+
+                                       Analysis of Maximum Likelihood Estimates                      
+
+                  Parameter        DF  Estimate  Standard Error  Chi-Square  Pr > ChiSq  Hazard Ratio
+                  ---------  --------  --------  --------------  ----------  ----------  ------------
+                  a1                1  21.31076          317245      0.0000      0.9999      1.7995E9
+                  a4                1   1.50038          321532      0.0000      1.0000         4.483
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026    10
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_3
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         3         0              0.00
+
+                                                   Convergence Status              
+
+                                     Convergence was not attained in 25 iterations.
+
+                                                  Model Fit Statistics             
+
+                                     Criterion  Without Covariates  With Covariates
+                                     ---------  ------------------  ---------------
+                                     -2 LOG L                3.584            0.000
+                                     AIC                     3.584            4.000
+                                     SBC                     3.584            2.197
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      3.5835         2      0.1667
+                                   Score                 2.6000         2      0.2725
+                                   Wald                  0.0000         2      1.0000
+
+                                       Analysis of Maximum Likelihood Estimates                      
+
+                  Parameter        DF  Estimate  Standard Error  Chi-Square  Pr > ChiSq  Hazard Ratio
+                  ---------  --------  --------  --------------  ----------  ----------  ------------
+                  a1                1  19.03767          595921      0.0000      1.0000      1.8533E8
+                  a3                1  -5.54635          470434      0.0000      1.0000         0.004
+
+
+                                                   The Jenner System               03:33 Monday, November 30, 2026    11
+
+                                                  The PHREG Procedure
+                                                   Model Information           
+
+                                        Data Set            WORK.XV_SELECT_T1_4
+                                        Dependent Variable  newprogmos         
+                                        Censoring Variable  newcens            
+                                        Censoring Value(s)  0                  
+                                        Ties Handling       BRESLOW            
+
+                                         Number of Observations Read         3
+                                         Number of Observations Used         3
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                          3         2         1             33.33
+
+                                                   Convergence Status              
+
+                                     Convergence was not attained in 25 iterations.
+
+                                                  Model Fit Statistics             
+
+                                     Criterion  Without Covariates  With Covariates
+                                     ---------  ------------------  ---------------
+                                     -2 LOG L                3.584            0.000
+                                     AIC                     3.584            4.000
+                                     SBC                     3.584            1.386
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      3.5835         2      0.1667
+                                   Score                 2.6000         2      0.2725
+                                   Wald                  0.0000         2      1.0000
+
+                                        Analysis of Maximum Likelihood Estimates                      
+
+                  Parameter        DF   Estimate  Standard Error  Chi-Square  Pr > ChiSq  Hazard Ratio
+                  ---------  --------  ---------  --------------  ----------  ----------  ------------
+                  a1                1   14.53278          840115      0.0000      1.0000       2048833
+                  a4                1  -21.82255          630206      0.0000      1.0000         0.000
+
