@@ -1,0 +1,16 @@
+{
+  "_captured_at": "2026-11-30T03:35:00Z",
+  "_captured_run_id": "r_2c93549d58b8442aa8061aa77ee102db",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set ANALYSIS.SURV has 4 observations and 3 variables.",
+    "NOTE: The data set CV.SCORE_2ANAL_T1 has 1 observations and 3 variables.",
+    "NOTE: PROC SURVEYSELECT data=WORK.TEMP2",
+    "NOTE: ODS OUTPUT: BESTSUBSETS -> CV.SCORE_2ANAL_T1_4"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}
